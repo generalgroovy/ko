@@ -26,6 +26,21 @@ python -m ko2_daw --doctor
 python -m ko2_daw --list
 ```
 
+## Architecture and design
+
+A sample, a timeline clip and a MIDI event represent different things. Keeping them separate lets you arrange a performance and preview edits before connecting the EP-133.
+
+| Component | State it owns |
+| --- | --- |
+| [Sample library](ko2_daw/samples.py) | `SampleLibrary` maps slots to WAV paths and metadata. Its manifest records references, so the original files must remain available when reopening a library. |
+| [Sample editing](ko2_daw/sample_edit.py) | `selection_frames()` converts time selections into sample-frame bounds. `trim_copy()` and `slice_copies()` write new WAV files, preserving the recording for another edit. |
+| [Audio timeline](ko2_daw/audio_timeline.py) | `AudioClip` stores a source range separately from its position, gain and fades. `AudioSession` keeps undo and redo checkpoints. Moving a clip can therefore be undone without rewriting audio. |
+| [MIDI arranger](ko2_daw/arranger.py) | Clips hold notes and controller events. Tracks, scenes and song sections organise these events for scheduling. |
+
+**The device boundary.** [The desktop app](ko2_daw/gui.py) starts with a [dry-run MIDI backend](ko2_daw/midi.py). Live routing requires explicit confirmation. [The controller](ko2_daw/controller.py) checks the selected output and applies separate limits to SysEx messages before sending. A successful local rehearsal establishes the intended messages. Hardware playback still needs a device check.
+
+[Sample tests](tests/test_sample_edit.py) · [Timeline tests](tests/test_audio_timeline.py) · [Controller tests](tests/test_daw_controller.py)
+
 ## Main workflows
 
 | Tool | Use it for | Saved/exported data |
